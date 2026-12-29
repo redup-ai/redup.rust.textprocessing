@@ -9,6 +9,7 @@ repository.workspace = true
 readme = "README.md"
 keywords = ["turglem", "dictionary", "compiler", "lemmatizer", "mafsa"]
 categories = ["command-line-utilities", "text-processing"]
+publish = false
 
 [dependencies]
 redup-turglem = { workspace = true }

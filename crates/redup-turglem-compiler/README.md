@@ -11,6 +11,8 @@ The binary formats and prediction statistics follow the original turglem
 compiler. Paradigm form records are zero-padded to a 4-byte boundary, making
 the output deterministic for a given XML input.
 
+The crate is a workspace build tool and is not published to crates.io.
+
 ## Library
 
 ```rust

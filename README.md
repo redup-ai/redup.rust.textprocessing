@@ -12,7 +12,7 @@ dictionary files.
 | [`redup-dawg`](crates/redup-dawg) | Read-only readers for DAWG 0.8 dictionary files | MIT |
 | [`redup-icu`](crates/redup-icu) | Safe ICU4C text boundary iterators (grapheme, word, line, sentence) | MIT |
 | [`redup-turglem`](crates/redup-turglem) | Pure Rust runtime of the libturglem / libMAFSA lemmatizer; dictionaries are separate crates | LGPL-2.1-only |
-| [`redup-turglem-compiler`](crates/redup-turglem-compiler) | Compiles turglem XML dictionaries into MAFSA automata and paradigms | LGPL-2.1-only |
+| [`redup-turglem-compiler`](crates/redup-turglem-compiler) | Compiles turglem XML dictionaries into MAFSA automata and paradigms (workspace tool, not published) | LGPL-2.1-only |
 | [`redup-turglem-dict-english`](crates/redup-turglem-dict-english) | English dictionary data for `redup-turglem` | LGPL-2.1-only |
 | [`redup-turglem-dict-russian`](crates/redup-turglem-dict-russian) | Russian dictionary data for `redup-turglem` | LGPL-2.1-only |
 
