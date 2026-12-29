@@ -1,0 +1,12 @@
+redup-turglem
+Copyright 2026 redup.ai
+
+redup-turglem is a Rust port of the runtime parts of libturglem and libMAFSA,
+originally developed by the libturglem development team
+(Alexander Pankov, Arsen Gadjikurbanov, Sergey Bochenkov and contributors).
+
+Original libturglem: https://github.com/bachan/libturglem
+Original libMAFSA:   https://github.com/bachan/libMAFSA
+
+Both original libraries and this port are distributed under the GNU Lesser
+General Public License, version 2.1 or later.

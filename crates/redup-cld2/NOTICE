@@ -1,0 +1,9 @@
+redup-cld2
+Copyright 2026 redup.ai
+
+This product includes software developed by Google Inc.:
+Compact Language Detector 2 (CLD2), licensed under the Apache License 2.0.
+
+The vendored sources under native/cld2 are an unmodified runtime subset of
+CLD2 with the full 2014 language tables (0122 data set). Original copyright
+and license notices are retained in each source file.

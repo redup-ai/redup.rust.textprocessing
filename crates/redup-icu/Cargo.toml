@@ -1,0 +1,24 @@
+[package]
+name = "redup-icu"
+description = "Safe Rust wrappers for ICU4C text boundary analysis (grapheme, word, line and sentence break iterators)."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license = "MIT"
+repository.workspace = true
+readme = "README.md"
+keywords = ["icu", "unicode", "break-iterator", "text-processing"]
+categories = ["internationalization", "text-processing"]
+
+[dependencies]
+rust_icu_sys = { workspace = true }
+rust_icu_ubrk = { workspace = true }
+
+[features]
+# ICU built with symbol renaming (the default on most distributions). Disable
+# default features when linking against ICU headers with U_DISABLE_RENAMING=1.
+default = ["renaming"]
+renaming = ["rust_icu_ubrk/renaming", "rust_icu_sys/renaming"]
+
+[lints]
+workspace = true

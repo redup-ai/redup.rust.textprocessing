@@ -1,0 +1,33 @@
+# Root manifest. One Cargo workspace for the text-processing crates: shared
+# version, settings, dependency versions and lints.
+
+[workspace]
+resolver = "3"
+members = ["crates/*"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+# Minimum supported Rust version.
+rust-version = "1.98"
+repository = "https://github.com/redup-ai/redup.rust.textprocessing"
+
+# Shared dependency versions. Crates refer to them with `name.workspace = true`.
+[workspace.dependencies]
+cc = "1"
+rust_icu_sys = { version = "5.8.0", default-features = false, features = ["use-bindgen", "icu_config"] }
+rust_icu_ubrk = { version = "5.8.0", default-features = false, features = ["use-bindgen", "icu_config"] }
+
+# Rules shared by every crate; a crate opts in with `[lints] workspace = true`.
+[workspace.lints.rust]
+unsafe_code = "deny"
+missing_docs = "deny"
+unreachable_pub = "warn"
+
+[workspace.lints.clippy]
+all = { level = "warn", priority = -1 }
+panic = "warn"
+todo = "warn"
+unimplemented = "warn"
+unwrap_used = "warn"
+expect_used = "warn"

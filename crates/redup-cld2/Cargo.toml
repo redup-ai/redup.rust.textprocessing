@@ -1,0 +1,20 @@
+[package]
+name = "redup-cld2"
+description = "Compact Language Detector 2 (CLD2) with the full 2014 language tables: language detection with hints, top languages and text chunks."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license = "Apache-2.0"
+repository.workspace = true
+readme = "README.md"
+keywords = ["cld2", "language-detection", "nlp", "text-processing"]
+categories = ["text-processing", "internationalization"]
+build = "build.rs"
+
+[dependencies]
+
+[build-dependencies]
+cc = { workspace = true }
+
+[lints]
+workspace = true

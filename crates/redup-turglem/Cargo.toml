@@ -1,0 +1,16 @@
+[package]
+name = "redup-turglem"
+description = "Runtime port of the libturglem and libMAFSA lemmatizer: MAFSA dictionaries, paradigms, prediction and UTF-8 adapters. No dictionaries are bundled."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license = "LGPL-2.1-or-later"
+repository.workspace = true
+readme = "README.md"
+keywords = ["lemmatizer", "morphology", "mafsa", "turglem", "text-processing"]
+categories = ["text-processing", "algorithms"]
+
+[dependencies]
+
+[lints]
+workspace = true

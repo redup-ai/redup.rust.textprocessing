@@ -1,0 +1,16 @@
+[package]
+name = "redup-dawg"
+description = "Read-only readers for dictionary files in the DAWG 0.8 format: DAWG, IntDAWG, CompletionDAWG, IntCompletionDAWG, BytesDAWG and RecordDAWG."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license = "MIT"
+repository.workspace = true
+readme = "README.md"
+keywords = ["dawg", "dafsa", "dictionary", "trie", "text-processing"]
+categories = ["data-structures", "parsing", "text-processing"]
+
+[dependencies]
+
+[lints]
+workspace = true

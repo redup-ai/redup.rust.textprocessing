@@ -1,0 +1,16 @@
+# Build artifacts
+/target
+
+# Editors and environments
+.idea/
+.vscode/
+*.swp
+*.swo
+.env
+.env.*
+.direnv/
+
+# Merge leftovers and backups
+*.orig
+*.rej
+*.bak
