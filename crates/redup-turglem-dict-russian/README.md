@@ -9,13 +9,19 @@ The crate embeds:
 * `PREDICTION` — prediction MAFSA automaton (`prediction_russian.auto`);
 * `PARADIGMS` — paradigms table (`paradigms_russian.bin`).
 
-## Example
+The crate contains only data and has no dependencies, so it can be used by
+any turglem-compatible implementation. With
+[`redup-turglem`](../redup-turglem):
 
 ```rust
-use redup_turglem::RussianUtf8;
+use redup_turglem::{RussianUtf8, Lemmatizer};
 
 fn main() -> Result<(), redup_turglem::TurglemError> {
-    let lemmatizer = redup_turglem_dict_russian::lemmatizer()?;
+    let lemmatizer = Lemmatizer::from_bytes(
+        redup_turglem_dict_russian::WORDS,
+        redup_turglem_dict_russian::PREDICTION,
+        redup_turglem_dict_russian::PARADIGMS,
+    )?;
     let forms = lemmatizer.lemmatize::<RussianUtf8>("книги");
     if let Some(form) = forms.first() {
         println!("{}", form.normal_form);
@@ -23,8 +29,6 @@ fn main() -> Result<(), redup_turglem::TurglemError> {
     Ok(())
 }
 ```
-
-The raw byte slices can also be passed to `Lemmatizer::from_bytes`.
 
 ## Regenerating the artifacts
 

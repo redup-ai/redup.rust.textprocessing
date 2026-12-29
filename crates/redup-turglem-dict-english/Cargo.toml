@@ -11,6 +11,8 @@ keywords = ["turglem", "lemmatizer", "english", "dictionary", "mafsa"]
 categories = ["text-processing"]
 
 [dependencies]
+
+[dev-dependencies]
 redup-turglem = { workspace = true }
 
 [lints]
