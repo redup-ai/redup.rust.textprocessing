@@ -7,7 +7,9 @@ Chrome table set such as Sanskrit and Assamese.
 
 The CLD2 runtime sources and tables are vendored under `native/cld2` and
 compiled into a static library at build time; no system CLD2 library is
-required.
+required. Non-code comments were removed from the generated table sources to
+keep the package within the crates.io size limit; table data and code are
+unchanged.
 
 ## Features
 

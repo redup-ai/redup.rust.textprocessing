@@ -13,7 +13,7 @@ categories = ["text-processing"]
 [dependencies]
 
 [dev-dependencies]
-redup-turglem = { workspace = true }
+redup-turglem = { path = "../redup-turglem" }
 
 [lints]
 workspace = true
