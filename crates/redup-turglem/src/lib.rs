@@ -18,7 +18,7 @@
 //! # Language and license
 //!
 //! The crate is a port of the LGPL-licensed libturglem and libMAFSA runtime
-//! and is distributed under the LGPL-2.1-or-later; see `LICENSE`.
+//! and is distributed under the LGPL-2.1-only; see `LICENSE`.
 //!
 //! # Example
 //!

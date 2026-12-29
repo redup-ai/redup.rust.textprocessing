@@ -1,0 +1,13 @@
+redup-turglem-compiler
+Copyright 2026 redup.ai
+
+redup-turglem-compiler is a Rust port of the dictionary compiler from
+libturglem (morph_compiler) and the Daciuk automaton builder from libMAFSA,
+originally developed by the libturglem development team
+(Alexander Pankov, Arsen Gadjikurbanov, Sergey Bochenkov and contributors).
+
+Original libturglem: https://github.com/bachan/libturglem
+Original libMAFSA:   https://github.com/bachan/libMAFSA
+
+Both original libraries and this port are distributed under the GNU Lesser
+General Public License, version 2.1 (LGPL-2.1-only).

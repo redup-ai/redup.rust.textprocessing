@@ -1,0 +1,18 @@
+[package]
+name = "redup-turglem-compiler"
+description = "Compiler for turglem dictionaries: builds MAFSA word and prediction automata and a paradigms table from XML sources."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license = "LGPL-2.1-only"
+repository.workspace = true
+readme = "README.md"
+keywords = ["turglem", "dictionary", "compiler", "lemmatizer", "mafsa"]
+categories = ["command-line-utilities", "text-processing"]
+
+[dependencies]
+redup-turglem = { workspace = true }
+roxmltree = { workspace = true }
+
+[lints]
+workspace = true

@@ -92,6 +92,24 @@ fn adapters_map_words_to_letter_codes() {
     assert_eq!(EnglishUtf8::to_letters("cat1"), None);
     assert_eq!(EnglishUtf8::to_string(&[2, 0, 19, 18]), "CATS");
     assert_eq!(EnglishUtf8::to_string(&[26, 27]), "-'");
+
+    // Prefix conversion follows the streaming turglem adapters.
+    assert_eq!(
+        EnglishUtf8::to_letters_prefix("CATCH-22"),
+        EnglishUtf8::to_letters("CATCH-").unwrap()
+    );
+    assert_eq!(
+        RussianUtf8::to_letters_prefix("книги!"),
+        RussianUtf8::to_letters("книги").unwrap()
+    );
+    assert_eq!(
+        RussianUtf8::to_letters_prefix("еда1і"),
+        RussianUtf8::to_letters("еда").unwrap()
+    );
+    assert_eq!(
+        RussianUtf8::to_letters_prefix("едаі1"),
+        RussianUtf8::to_letters("едаі").unwrap()
+    );
 }
 
 #[test]

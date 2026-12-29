@@ -1,0 +1,17 @@
+[package]
+name = "redup-turglem-dict-russian"
+description = "Russian dictionary files (word and prediction automata and paradigms) for redup-turglem."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license = "LGPL-2.1-only"
+repository.workspace = true
+readme = "README.md"
+keywords = ["turglem", "lemmatizer", "russian", "dictionary", "mafsa"]
+categories = ["text-processing"]
+
+[dependencies]
+redup-turglem = { workspace = true }
+
+[lints]
+workspace = true

@@ -22,6 +22,13 @@ pub trait Adapter {
     /// adapter.
     fn to_letters(word: &str) -> Option<Vec<u8>>;
 
+    /// Converts the longest supported prefix of `word`, stopping at the first
+    /// character outside the alphabet.
+    ///
+    /// This is the streaming conversion rule of the original turglem
+    /// adapters, used by the dictionary compiler.
+    fn to_letters_prefix(word: &str) -> Vec<u8>;
+
     /// Converts letter codes back to UTF-8 text (lemmas are uppercase).
     fn to_string(letters: &[u8]) -> String;
 }
@@ -46,6 +53,25 @@ impl RussianUtf8 {
                 | '\u{0490}' // Ґ
                 | '\u{0491}' // ґ
                 | '\u{2019}' // ’
+        )
+    }
+
+    fn is_alphabet_char(ch: char) -> bool {
+        matches!(
+            ch,
+            '-' | '\u{0410}'..='\u{042F}'
+                | '\u{0430}'..='\u{044F}'
+                | '\u{0401}'
+                | '\u{0451}'
+                | '\u{0404}'
+                | '\u{0454}'
+                | '\u{0406}'
+                | '\u{0456}'
+                | '\u{0407}'
+                | '\u{0457}'
+                | '\u{0490}'
+                | '\u{0491}'
+                | '\u{2019}'
         )
     }
 }
@@ -87,6 +113,20 @@ impl Adapter for RussianUtf8 {
         Some(out)
     }
 
+    fn to_letters_prefix(word: &str) -> Vec<u8> {
+        let end = word
+            .char_indices()
+            .find_map(|(idx, ch)| {
+                if Self::is_alphabet_char(ch) {
+                    None
+                } else {
+                    Some(idx)
+                }
+            })
+            .unwrap_or(word.len());
+        Self::to_letters(&word[..end]).unwrap_or_default()
+    }
+
     fn to_string(letters: &[u8]) -> String {
         letters
             .iter()
@@ -122,6 +162,21 @@ impl Adapter for EnglishUtf8 {
             out.push(code);
         }
         Some(out)
+    }
+
+    fn to_letters_prefix(word: &str) -> Vec<u8> {
+        let mut out = Vec::new();
+        for ch in word.chars() {
+            let code = match ch {
+                'a'..='z' => ch as u8 - b'a',
+                'A'..='Z' => ch as u8 - b'A',
+                '-' => 26,
+                '\'' => 27,
+                _ => break,
+            };
+            out.push(code);
+        }
+        out
     }
 
     fn to_string(letters: &[u8]) -> String {

@@ -33,3 +33,5 @@ jobs:
         run: cargo clippy --workspace --all-targets --all-features --locked -- -D warnings
       - name: Tests
         run: cargo test --workspace --all-features --locked
+      - name: Dictionary artifacts
+        run: scripts/build-dictionaries.sh --check

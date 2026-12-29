@@ -1,8 +1,10 @@
 # redup-turglem
 
 Pure Rust runtime port of libturglem and libMAFSA: a dictionary-based
-morphological lemmatizer. No dictionaries are bundled; the caller supplies
-dictionary files.
+morphological lemmatizer. The runtime crate does not bundle dictionaries: pass
+dictionary files or bytes to `Lemmatizer`, or depend on a separate dictionary
+crate such as [`redup-turglem-dict-russian`](../redup-turglem-dict-russian) or
+[`redup-turglem-dict-english`](../redup-turglem-dict-english).
 
 ## Components
 
@@ -18,8 +20,9 @@ dictionary files.
 * `WordLanguage` — character-alphabet language guess for a single word.
 
 Adapters reject words containing characters outside their alphabet instead of
-truncating them at the first foreign character. Lemmas are returned in
-uppercase.
+truncating them at the first foreign character (`Adapter::to_letters_prefix`
+exposes the original prefix-truncating conversion used by the compiler).
+Lemmas are returned in uppercase.
 
 ## Example
 
@@ -53,7 +56,7 @@ automata are rejected as well.
 
 ## License
 
-GNU Lesser General Public License v2.1 or later (LGPL-2.1-or-later); see
+GNU Lesser General Public License v2.1 (LGPL-2.1-only); see
 `LICENSE` and `NOTICE`. The crate is a Rust port of the runtime parts of
 libturglem and libMAFSA by the libturglem development team
 (https://github.com/bachan/libturglem, https://github.com/bachan/libMAFSA).

@@ -1,0 +1,10 @@
+redup-turglem-dict-english
+Copyright 2026 redup.ai
+
+The dictionary data originates from libturglem 0.2.30
+(https://github.com/bachan/libturglem), originally developed by the libturglem
+development team (Alexander Pankov, Arsen Gadjikurbanov, Sergey Bochenkov and
+contributors).
+
+Both libturglem and this dictionary data are distributed under the GNU Lesser
+General Public License, version 2.1 (LGPL-2.1-only).
