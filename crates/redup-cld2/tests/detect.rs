@@ -202,3 +202,60 @@ fn maps_language_ids_to_codes() {
     assert_eq!(language_code(UNKNOWN_LANGUAGE), "un");
     assert_eq!(language_code(999_999), "un");
 }
+
+/// Builds a `String` equal to `text` whose backing allocation also contains
+/// `tail` immediately after `text.len()` bytes.
+fn with_trailing_memory(text: &str, tail: &str) -> String {
+    let mut bytes = text.as_bytes().to_vec();
+    bytes.extend_from_slice(tail.as_bytes());
+    let mut string = String::from_utf8(bytes).unwrap();
+    string.truncate(text.len());
+    assert_eq!(string, text);
+    string
+}
+
+#[test]
+fn trailing_memory_does_not_change_detection() {
+    // The last character belongs to a different script than the preceding
+    // span, so CLD2 inspects the character following it, which lies past the
+    // logical end of the string. The C2-prefixed tail also used to alter the
+    // last chunk and text_bytes depending on uninitialized memory.
+    let samples = [
+        "αβγδεζηθικλμνξοπρστυφχψωo",
+        "Это длинный русский текст для проверки работы определения языкаa",
+        "Hello world, это смешанный текст с разными языкамиo",
+    ];
+    let zero_tail = "\0\0\0\0\0\0\0\0";
+    let tails = [
+        "\u{00AA}\u{00AA}\u{00AA}\u{00AA}", // C2-prefixed UTF-8 bytes
+        "AAAAAAAA",
+        "\u{0410}\u{0410}\u{0410}\u{0410}",
+        "\u{10000}\u{10000}",
+    ];
+    for text in samples {
+        let baseline = detect(&with_trailing_memory(text, zero_tail), plain()).unwrap();
+        for tail in tails {
+            let detection = detect(&with_trailing_memory(text, tail), plain()).unwrap();
+            assert_eq!(
+                detection, baseline,
+                "tail {tail:?} changed detection for {text:?}"
+            );
+        }
+        let detection = detect(text, plain()).unwrap();
+        assert_eq!(
+            detection, baseline,
+            "normal string allocation changed detection for {text:?}"
+        );
+    }
+}
+
+#[test]
+fn mixed_script_tail_stays_in_the_last_chunk_with_zero_padding() {
+    let text = "αβγδεζηθικλμνξοπρστυφχψωo";
+    let baseline = detect(&with_trailing_memory(text, "\0\0\0\0\0\0\0\0"), plain()).unwrap();
+    assert_eq!(baseline.chunks.len(), 1);
+    assert_eq!(baseline.chunks[0].offset, 0);
+    assert_eq!(baseline.chunks[0].length, text.len() as i32);
+    assert_eq!(baseline.chunks[0].language_code(), "el");
+    assert_eq!(baseline.text_bytes, 51);
+}

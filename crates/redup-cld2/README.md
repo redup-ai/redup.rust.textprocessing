@@ -45,6 +45,9 @@ fn main() -> Result<(), redup_cld2::Cld2Error> {
 * Input text must be valid UTF-8 and interchange-valid for CLD2. Text
   containing characters CLD2 rejects yields `Cld2Error::InvalidText` with the
   length of the valid prefix.
+* The input is copied into an internal buffer padded with zero bytes past its
+  end before calling CLD2, so boundary reads by the native detector do not
+  depend on memory surrounding the caller's string.
 * Chunk offsets and lengths are byte positions in the UTF-8 input; chunks are
   listed in input order.
 * Unknown or unused language entries use id `UNKNOWN_LANGUAGE` (26) and code

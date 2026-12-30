@@ -73,6 +73,9 @@ extern "C" int redup_cld2_detect(
   int valid_prefix_bytes = 0;
   CLD2::ResultChunkVector chunk_vector;
 
+  // The wrapper passes a zero-padded copy of the input buffer; every CLD2
+  // stage below (including in-place squeezing and recursive summary passes)
+  // uses this same buffer and original length.
   CLD2::ExtDetectLanguageSummaryCheckUTF8(
       utf8,
       len,

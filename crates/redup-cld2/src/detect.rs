@@ -10,6 +10,14 @@ use crate::result::{Chunk, DetectedLanguage, Detection};
 
 const CODE_SIZE: usize = 32;
 
+/// Number of zero bytes appended after the input text before calling CLD2.
+///
+/// CLD2 reads up to four bytes past `buffer_length` while classifying the
+/// last character, and in-place squeezing inspects the byte after the end of
+/// a chunk. Passing a zero-padded copy makes those reads deterministic instead
+/// of depending on memory beyond the caller's string.
+const ZERO_PADDING: usize = 8;
+
 /// Detects the languages of `text` using CLD2.
 ///
 /// The input must be valid UTF-8 (guaranteed by `&str`) and must consist of
@@ -33,6 +41,10 @@ pub fn detect(text: &str, options: DetectOptions<'_>) -> Result<Detection, Cld2E
     let len =
         i32::try_from(text.len()).map_err(|_| Cld2Error::InputTooLarge { bytes: text.len() })?;
 
+    let mut input = Vec::with_capacity(text.len() + ZERO_PADDING);
+    input.extend_from_slice(text.as_bytes());
+    input.resize(text.len() + ZERO_PADDING, 0);
+
     let content_hint = c_string(options.content_language_hint, "content language hint")?;
     let tld_hint = c_string(options.tld_hint, "TLD hint")?;
 
@@ -46,12 +58,13 @@ pub fn detect(text: &str, options: DetectOptions<'_>) -> Result<Detection, Cld2E
     let mut reliable = 0i32;
     let mut valid_prefix = 0i32;
 
-    // SAFETY: all output pointers reference live local buffers; hint CStrings
+    // SAFETY: all output pointers reference live local buffers; `input` is
+    // zero-padded past `text.len()` and outlives the call; hint CStrings
     // outlive the call; `chunks_ptr` is either null or a malloc allocation
     // owned by the native side and freed below.
     let rc = unsafe {
         redup_cld2_detect(
-            text.as_ptr(),
+            input.as_ptr(),
             len,
             i32::from(options.is_plain_text),
             content_hint.as_ref().map_or(ptr::null(), |s| s.as_ptr()),
