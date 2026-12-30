@@ -232,18 +232,18 @@ dependencies = [
 
 [[package]]
 name = "redup-cld2"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "cc",
 ]
 
 [[package]]
 name = "redup-dawg"
-version = "0.1.0"
+version = "0.1.1"
 
 [[package]]
 name = "redup-icu"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "rust_icu_sys",
  "rust_icu_ubrk",
@@ -251,11 +251,11 @@ dependencies = [
 
 [[package]]
 name = "redup-turglem"
-version = "0.1.0"
+version = "0.1.1"
 
 [[package]]
 name = "redup-turglem-compiler"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "redup-turglem",
  "roxmltree",
@@ -263,14 +263,14 @@ dependencies = [
 
 [[package]]
 name = "redup-turglem-dict-english"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "redup-turglem",
 ]
 
 [[package]]
 name = "redup-turglem-dict-russian"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "redup-turglem",
 ]
