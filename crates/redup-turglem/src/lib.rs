@@ -9,6 +9,9 @@
 //!   suffixes, parts of speech, and grammeme masks;
 //! * [`Lemmatizer`] — lemmatization with suffix stripping and prediction
 //!   automata, plus normal-form construction;
+//! * [`LemmaScratch`] — reusable workspace for allocation-free lemmatization
+//!   through `lemmatize_first_into`, `lemmatize_into`, `lemmatize_with_prediction_into`,
+//!   `is_known_into`, and `build_form_into`;
 //! * [`Adapter`] implementations — [`RussianUtf8`] and [`EnglishUtf8`] map
 //!   UTF-8 words to dictionary letter codes.
 //!
@@ -48,6 +51,6 @@ mod paradigms;
 
 pub use adapters::{Adapter, EnglishUtf8, RussianUtf8, WordLanguage};
 pub use error::TurglemError;
-pub use lemmatizer::{Lemmatized, Lemmatizer};
+pub use lemmatizer::{LemmaRef, LemmaScratch, Lemmas, Lemmatized, Lemmatizer};
 pub use mafsa::Automaton;
 pub use paradigms::{FormData, Paradigms};

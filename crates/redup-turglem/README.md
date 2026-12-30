@@ -42,6 +42,41 @@ fn main() -> Result<(), redup_turglem::TurglemError> {
 }
 ```
 
+## Reusable scratch buffers
+
+`lemmatize`, `lemmatize_with_prediction`, `lemmatize_first`, `is_known`, and
+`build_form` return owned values and allocate per call. For token-by-token
+processing, reuse a `LemmaScratch` workspace through the buffered methods:
+
+* `lemmatize_into` and `lemmatize_with_prediction_into` return an iterator of
+  borrowed `LemmaRef` results;
+* `lemmatize_first_into` returns the first borrowed result;
+* `is_known_into` performs exact dictionary lookup;
+* `build_form_into` builds a form into the workspace and returns a borrowed
+  `&str`.
+
+The results and semantics match the allocating methods; buffers are reused
+across calls, so typical words need no heap allocations after warm-up.
+
+```rust
+use redup_turglem::{EnglishUtf8, LemmaScratch, Lemmatizer};
+
+fn main() -> Result<(), redup_turglem::TurglemError> {
+    let lemmatizer = Lemmatizer::load(
+        "dict_english.auto",
+        "prediction_english.auto",
+        "paradigms_english.bin",
+    )?;
+    let mut scratch = LemmaScratch::new();
+    if let Some(lemma) = lemmatizer.lemmatize_first_into::<EnglishUtf8>("books", &mut scratch) {
+        println!("{}", lemma.normal_form);
+    }
+    let known = lemmatizer.is_known_into::<EnglishUtf8>("books", &mut scratch);
+    println!("known: {known}");
+    Ok(())
+}
+```
+
 ## Dictionary files
 
 The crate reads dictionary files but does not produce or ship them:

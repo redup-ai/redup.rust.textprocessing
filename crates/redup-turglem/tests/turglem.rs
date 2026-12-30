@@ -9,7 +9,8 @@
 mod support;
 
 use redup_turglem::{
-    Adapter, Automaton, EnglishUtf8, Lemmatizer, Paradigms, RussianUtf8, TurglemError, WordLanguage,
+    Adapter, Automaton, EnglishUtf8, LemmaRef, LemmaScratch, Lemmatized, Lemmatizer, Paradigms,
+    RussianUtf8, TurglemError, WordLanguage,
 };
 use support::{
     EN_DELIM, MafsaBuilder, build_paradigms, dict_key, encode_digits, english_fixture, form,
@@ -359,4 +360,266 @@ fn rejects_malformed_files() {
     ));
     let prediction = prediction_key(&[1, 2], EN_DELIM, 0, 1);
     assert!(MafsaBuilder::new().insert(&prediction).to_bytes().len() > 8);
+}
+
+fn own(lemma: LemmaRef<'_>) -> Lemmatized {
+    Lemmatized {
+        normal_form: lemma.normal_form.to_owned(),
+        paradigm: lemma.paradigm,
+        form: lemma.form,
+        in_dictionary: lemma.in_dictionary,
+        part_of_speech: lemma.part_of_speech,
+        grammem: lemma.grammem,
+    }
+}
+
+fn assert_lemmatization_equivalence<A: Adapter>(
+    lemmatizer: &Lemmatizer,
+    scratch: &mut LemmaScratch,
+    words: &[&str],
+) {
+    for &word in words {
+        let expected = lemmatizer.lemmatize::<A>(word);
+        let actual: Vec<Lemmatized> = lemmatizer
+            .lemmatize_into::<A>(word, scratch)
+            .map(own)
+            .collect();
+        assert_eq!(actual, expected, "lemmatize {word:?}");
+        assert_eq!(scratch.len(), expected.len(), "scratch len {word:?}");
+        assert_eq!(
+            scratch.first().map(own),
+            expected.first().cloned(),
+            "scratch first {word:?}"
+        );
+        let reversed: Vec<Lemmatized> = scratch.lemmas().rev().map(own).collect();
+        let expected_reversed: Vec<Lemmatized> = expected.iter().rev().cloned().collect();
+        assert_eq!(reversed, expected_reversed, "reverse iteration {word:?}");
+        assert_eq!(
+            scratch.lemmas().len(),
+            expected.len(),
+            "iterator len {word:?}"
+        );
+
+        let expected_first = lemmatizer.lemmatize_first::<A>(word);
+        let actual_first = lemmatizer.lemmatize_first_into::<A>(word, scratch).map(own);
+        assert_eq!(actual_first, expected_first, "lemmatize_first {word:?}");
+        assert_eq!(
+            scratch.len(),
+            usize::from(expected_first.is_some()),
+            "scratch state after lemmatize_first {word:?}"
+        );
+
+        for use_prediction in [true, false] {
+            let expected = lemmatizer.lemmatize_with_prediction::<A>(word, use_prediction);
+            let actual: Vec<Lemmatized> = lemmatizer
+                .lemmatize_with_prediction_into::<A>(word, use_prediction, scratch)
+                .map(own)
+                .collect();
+            assert_eq!(
+                actual, expected,
+                "lemmatize_with_prediction {word:?} prediction={use_prediction}"
+            );
+        }
+
+        assert_eq!(
+            lemmatizer.is_known_into::<A>(word, scratch),
+            lemmatizer.is_known::<A>(word),
+            "is_known {word:?}"
+        );
+        assert!(scratch.is_empty(), "is_known_into clears results {word:?}");
+    }
+}
+
+#[test]
+fn buffered_lemmatization_matches_allocating_api() {
+    let mut scratch = LemmaScratch::new();
+    let english = english_fixture();
+    let english_lemmatizer =
+        Lemmatizer::from_bytes(&english.words, &english.prediction, &english.paradigms).unwrap();
+    let english_words = [
+        "cat", "Cats", "CATS", "uncats", "bats", "scats", "dogs", "xyz", "cat1", "", "don't",
+        "café", "-", "un",
+    ];
+    assert_lemmatization_equivalence::<EnglishUtf8>(
+        &english_lemmatizer,
+        &mut scratch,
+        &english_words,
+    );
+
+    let russian = russian_fixture();
+    let russian_lemmatizer =
+        Lemmatizer::from_bytes(&russian.words, &russian.prediction, &russian.paradigms).unwrap();
+    let russian_words = [
+        "книги",
+        "КНИГИ",
+        "книга",
+        "ёлка",
+        "елка",
+        "фиги",
+        "book",
+        "книг",
+        "еда",
+        "едаі",
+        "эдаи",
+        "",
+        "кот-пёс",
+        "тест1",
+    ];
+    assert_lemmatization_equivalence::<RussianUtf8>(
+        &russian_lemmatizer,
+        &mut scratch,
+        &russian_words,
+    );
+}
+
+fn assert_form_equivalence<A: Adapter>(
+    lemmatizer: &Lemmatizer,
+    scratch: &mut LemmaScratch,
+    words: &[&str],
+) {
+    for &word in words {
+        for paradigm in 0..=2 {
+            for source_form in 0..=3 {
+                for target_form in 0..=3 {
+                    let expected =
+                        lemmatizer.build_form::<A>(word, paradigm, source_form, target_form);
+                    let actual = lemmatizer
+                        .build_form_into::<A>(word, paradigm, source_form, target_form, scratch)
+                        .map(str::to_owned);
+                    assert_eq!(
+                        actual, expected,
+                        "build_form {word:?} p={paradigm} s={source_form} t={target_form}"
+                    );
+                }
+            }
+        }
+    }
+}
+
+#[test]
+fn buffered_form_building_matches_allocating_api() {
+    let mut scratch = LemmaScratch::new();
+    let english = english_fixture();
+    let lemmatizer =
+        Lemmatizer::from_bytes(&english.words, &english.prediction, &english.paradigms).unwrap();
+    assert_form_equivalence::<EnglishUtf8>(
+        &lemmatizer,
+        &mut scratch,
+        &["cat", "uncats", "bats", "", "cat1", "don't"],
+    );
+
+    let russian = russian_fixture();
+    let lemmatizer =
+        Lemmatizer::from_bytes(&russian.words, &russian.prediction, &russian.paradigms).unwrap();
+    assert_form_equivalence::<RussianUtf8>(
+        &lemmatizer,
+        &mut scratch,
+        &["книги", "ёлка", "фиги", "", "book", "едаі"],
+    );
+}
+
+#[test]
+fn buffered_adapter_conversions_match() {
+    fn check<A: Adapter>(words: &[&str], codes: &[u8]) {
+        for &word in words {
+            let expected = A::to_letters(word);
+            let mut buf = vec![99, 98, 97];
+            let ok = A::to_letters_into(word, &mut buf);
+            assert_eq!(ok, expected.is_some(), "conversion status {word:?}");
+            assert_eq!(buf, expected.unwrap_or_default(), "conversion {word:?}");
+        }
+        let mut text = String::from("x");
+        A::push_string(codes, &mut text);
+        assert_eq!(text, format!("x{}", A::to_string(codes)));
+    }
+
+    check::<RussianUtf8>(
+        &[
+            "книги",
+            "ёлка",
+            "еда",
+            "едаі",
+            "эдаи",
+            "е’",
+            "",
+            "тест1",
+            "book",
+        ],
+        &[0, 5, 31, 32, 33, 255],
+    );
+    check::<EnglishUtf8>(
+        &["Cat", "Cats", "don't", "a-z", "", "cat1", "café"],
+        &[0, 25, 26, 27, 28, 255],
+    );
+
+    struct UpperUtf8;
+
+    impl Adapter for UpperUtf8 {
+        const DELIMITER: u8 = 42;
+
+        fn to_letters(word: &str) -> Option<Vec<u8>> {
+            word.chars().map(|c| u8::try_from(c).ok()).collect()
+        }
+
+        fn to_letters_prefix(word: &str) -> Vec<u8> {
+            word.chars()
+                .take_while(|c| c.is_ascii())
+                .map(|c| c as u8)
+                .collect()
+        }
+
+        fn to_string(letters: &[u8]) -> String {
+            letters.iter().map(|&b| char::from(b)).collect()
+        }
+    }
+
+    check::<UpperUtf8>(&["AB", "", "é"], &[65, 66]);
+}
+
+#[test]
+fn scratch_state_is_reset_between_calls() {
+    let fixture = english_fixture();
+    let lemmatizer =
+        Lemmatizer::from_bytes(&fixture.words, &fixture.prediction, &fixture.paradigms).unwrap();
+    let mut scratch = LemmaScratch::default();
+    assert!(scratch.is_empty());
+
+    assert_eq!(
+        lemmatizer
+            .lemmatize_into::<EnglishUtf8>("bats", &mut scratch)
+            .count(),
+        2
+    );
+    assert_eq!(scratch.len(), 2);
+    assert!(!scratch.is_empty());
+
+    assert_eq!(
+        lemmatizer
+            .lemmatize_into::<EnglishUtf8>("cat1", &mut scratch)
+            .count(),
+        0
+    );
+    assert!(scratch.is_empty());
+    assert!(scratch.first().is_none());
+
+    assert_eq!(
+        lemmatizer
+            .lemmatize_into::<EnglishUtf8>("xyz", &mut scratch)
+            .count(),
+        0
+    );
+    assert!(scratch.is_empty());
+
+    assert_eq!(
+        lemmatizer
+            .lemmatize_into::<EnglishUtf8>("cats", &mut scratch)
+            .count(),
+        1
+    );
+    assert!(!scratch.is_empty());
+    assert!(lemmatizer.is_known_into::<EnglishUtf8>("cats", &mut scratch));
+    assert!(scratch.is_empty());
+
+    scratch.clear();
+    assert!(scratch.is_empty());
 }

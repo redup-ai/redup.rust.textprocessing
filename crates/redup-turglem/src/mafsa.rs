@@ -25,6 +25,22 @@ pub struct Automaton {
     links: Vec<u32>,
 }
 
+/// Reusable traversal buffers for integer enumeration.
+#[derive(Debug, Clone, Default)]
+pub(crate) struct WalkScratch {
+    path: Vec<u8>,
+    frames: Vec<(u32, usize)>,
+}
+
+impl WalkScratch {
+    pub(crate) fn with_capacity(path: usize, frames: usize) -> Self {
+        Self {
+            path: Vec::with_capacity(path),
+            frames: Vec::with_capacity(frames),
+        }
+    }
+}
+
 impl Automaton {
     /// Parses an automaton from bytes of a MAFSA file.
     pub fn from_bytes(bytes: &[u8]) -> Result<Self, TurglemError> {
@@ -134,6 +150,18 @@ impl Automaton {
         limit: Option<usize>,
         out: &mut Vec<(i32, i32)>,
     ) -> usize {
+        let mut walk = WalkScratch::default();
+        self.enumerate_int_pair_into_with(letters, delimiter, limit, out, &mut walk)
+    }
+
+    pub(crate) fn enumerate_int_pair_into_with(
+        &self,
+        letters: &[u8],
+        delimiter: u8,
+        limit: Option<usize>,
+        out: &mut Vec<(i32, i32)>,
+        walk: &mut WalkScratch,
+    ) -> usize {
         let before = out.len();
         let Some(node_data) = self.follow_node_data(letters) else {
             return 0;
@@ -141,7 +169,7 @@ impl Automaton {
         let Some(child) = self.delta(node_data, delimiter) else {
             return 0;
         };
-        self.walk_ints(child, |path| {
+        self.walk_ints(child, walk, |path| {
             if let Some(pair) = val_to_int_pair(path, delimiter) {
                 if limit.is_none_or(|limit| out.len() - before < limit) {
                     out.push(pair);
@@ -169,7 +197,8 @@ impl Automaton {
         let Some(child) = self.delta(node_data, delimiter) else {
             return 0;
         };
-        self.walk_ints(child, |path| {
+        let mut walk = WalkScratch::default();
+        self.walk_ints(child, &mut walk, |path| {
             if limit.is_none_or(|limit| out.len() - before < limit) {
                 out.push(val_to_int(path, delimiter));
             }
@@ -181,35 +210,41 @@ impl Automaton {
     /// Walks the subtree below `node_index` in link order and calls `emit`
     /// with the edge-label path at every final node. Stops early when `emit`
     /// returns `true`.
-    fn walk_ints(&self, node_index: usize, mut emit: impl FnMut(&[u8]) -> bool) {
-        let mut path: Vec<u8> = Vec::new();
-        let mut frames: Vec<(u32, usize)> = Vec::new();
+    fn walk_ints(
+        &self,
+        node_index: usize,
+        walk: &mut WalkScratch,
+        mut emit: impl FnMut(&[u8]) -> bool,
+    ) {
+        walk.path.clear();
+        walk.frames.clear();
         let root = self.nodes[node_index];
-        if is_final(root) && emit(&path) {
+        if is_final(root) && emit(&walk.path) {
             return;
         }
-        frames.push((root, children_start(root) as usize));
+        walk.frames.push((root, children_start(root) as usize));
 
-        while !frames.is_empty() {
-            let last = frames.len() - 1;
-            let (_, link_idx) = frames[last];
+        while !walk.frames.is_empty() {
+            let last = walk.frames.len() - 1;
+            let (_, link_idx) = walk.frames[last];
             let link = self.links[link_idx];
             if link == LINK_TERMINATOR {
-                frames.pop();
-                if !frames.is_empty() {
-                    path.pop();
+                walk.frames.pop();
+                if !walk.frames.is_empty() {
+                    walk.path.pop();
                 }
                 continue;
             }
-            frames[last].1 = link_idx + 1;
+            walk.frames[last].1 = link_idx + 1;
             let label = (link >> LINK_LABEL_SHIFT) as u8;
             let target = (link & LINK_TARGET_MASK) as usize;
-            path.push(label);
+            walk.path.push(label);
             let child_data = self.nodes[target];
-            if is_final(child_data) && emit(&path) {
+            if is_final(child_data) && emit(&walk.path) {
                 return;
             }
-            frames.push((child_data, children_start(child_data) as usize));
+            walk.frames
+                .push((child_data, children_start(child_data) as usize));
         }
     }
 

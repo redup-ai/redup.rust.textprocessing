@@ -22,6 +22,23 @@ pub trait Adapter {
     /// adapter.
     fn to_letters(word: &str) -> Option<Vec<u8>>;
 
+    /// Converts a word to letter codes in `out`, reusing its allocation.
+    ///
+    /// Clears `out` first. Returns `true` on success; on failure `out` is
+    /// empty and `false` is returned. The built-in adapters perform this
+    /// conversion without allocating when `out` has enough capacity; the
+    /// default implementation delegates to [`Adapter::to_letters`].
+    fn to_letters_into(word: &str, out: &mut Vec<u8>) -> bool {
+        out.clear();
+        match Self::to_letters(word) {
+            Some(letters) => {
+                out.extend_from_slice(&letters);
+                true
+            }
+            None => false,
+        }
+    }
+
     /// Converts the longest supported prefix of `word`, stopping at the first
     /// character outside the alphabet.
     ///
@@ -31,6 +48,14 @@ pub trait Adapter {
 
     /// Converts letter codes back to UTF-8 text (lemmas are uppercase).
     fn to_string(letters: &[u8]) -> String;
+
+    /// Appends the UTF-8 text for `letters` to `out`.
+    ///
+    /// The built-in adapters append directly without allocating intermediate
+    /// strings; the default implementation delegates to [`Adapter::to_string`].
+    fn push_string(letters: &[u8], out: &mut String) {
+        out.push_str(&Self::to_string(letters));
+    }
 }
 
 /// Russian UTF-8 adapter (`а`–`я` and `ё`, hyphen, Ukrainian letters).
@@ -74,6 +99,34 @@ impl RussianUtf8 {
                 | '\u{2019}'
         )
     }
+
+    fn letter_code(ch: char, ukrainian: bool) -> Option<u8> {
+        Some(match ch {
+            '-' => 32,
+            '\u{0401}' | '\u{0451}' => 5,
+            '\u{0415}' | '\u{0435}' => {
+                if ukrainian {
+                    29
+                } else {
+                    5
+                }
+            }
+            '\u{0418}' | '\u{0438}' => {
+                if ukrainian {
+                    27
+                } else {
+                    8
+                }
+            }
+            '\u{0410}'..='\u{042F}' => (ch as u32 - 0x0410) as u8,
+            '\u{0430}'..='\u{044F}' => (ch as u32 - 0x0430) as u8,
+            '\u{0404}' | '\u{0454}' => 5,
+            '\u{0406}' | '\u{0456}' | '\u{0407}' | '\u{0457}' => 8,
+            '\u{0490}' | '\u{0491}' => 3,
+            '\u{2019}' => 26,
+            _ => return None,
+        })
+    }
 }
 
 impl Adapter for RussianUtf8 {
@@ -83,34 +136,22 @@ impl Adapter for RussianUtf8 {
         let ukrainian = word.chars().any(Self::is_ukrainian_marker);
         let mut out = Vec::with_capacity(word.chars().count());
         for ch in word.chars() {
-            let code = match ch {
-                '-' => 32,
-                '\u{0401}' | '\u{0451}' => 5,
-                '\u{0415}' | '\u{0435}' => {
-                    if ukrainian {
-                        29
-                    } else {
-                        5
-                    }
-                }
-                '\u{0418}' | '\u{0438}' => {
-                    if ukrainian {
-                        27
-                    } else {
-                        8
-                    }
-                }
-                '\u{0410}'..='\u{042F}' => (ch as u32 - 0x0410) as u8,
-                '\u{0430}'..='\u{044F}' => (ch as u32 - 0x0430) as u8,
-                '\u{0404}' | '\u{0454}' => 5,
-                '\u{0406}' | '\u{0456}' | '\u{0407}' | '\u{0457}' => 8,
-                '\u{0490}' | '\u{0491}' => 3,
-                '\u{2019}' => 26,
-                _ => return None,
+            out.push(Self::letter_code(ch, ukrainian)?);
+        }
+        Some(out)
+    }
+
+    fn to_letters_into(word: &str, out: &mut Vec<u8>) -> bool {
+        out.clear();
+        let ukrainian = word.chars().any(Self::is_ukrainian_marker);
+        for ch in word.chars() {
+            let Some(code) = Self::letter_code(ch, ukrainian) else {
+                out.clear();
+                return false;
             };
             out.push(code);
         }
-        Some(out)
+        true
     }
 
     fn to_letters_prefix(word: &str) -> Vec<u8> {
@@ -137,6 +178,16 @@ impl Adapter for RussianUtf8 {
             })
             .collect()
     }
+
+    fn push_string(letters: &[u8], out: &mut String) {
+        for &code in letters {
+            out.push(match code {
+                0..=31 => char::from_u32(0x0410 + u32::from(code)).unwrap_or('?'),
+                32 => '-',
+                _ => '|',
+            });
+        }
+    }
 }
 
 /// English UTF-8 adapter (`a`–`z`, hyphen, apostrophe).
@@ -146,22 +197,39 @@ impl Adapter for RussianUtf8 {
 #[derive(Debug, Clone, Copy, Default)]
 pub struct EnglishUtf8;
 
+impl EnglishUtf8 {
+    fn letter_code(ch: char) -> Option<u8> {
+        Some(match ch {
+            'a'..='z' => ch as u8 - b'a',
+            'A'..='Z' => ch as u8 - b'A',
+            '-' => 26,
+            '\'' => 27,
+            _ => return None,
+        })
+    }
+}
+
 impl Adapter for EnglishUtf8 {
     const DELIMITER: u8 = 28;
 
     fn to_letters(word: &str) -> Option<Vec<u8>> {
         let mut out = Vec::with_capacity(word.len());
         for ch in word.chars() {
-            let code = match ch {
-                'a'..='z' => ch as u8 - b'a',
-                'A'..='Z' => ch as u8 - b'A',
-                '-' => 26,
-                '\'' => 27,
-                _ => return None,
+            out.push(Self::letter_code(ch)?);
+        }
+        Some(out)
+    }
+
+    fn to_letters_into(word: &str, out: &mut Vec<u8>) -> bool {
+        out.clear();
+        for ch in word.chars() {
+            let Some(code) = Self::letter_code(ch) else {
+                out.clear();
+                return false;
             };
             out.push(code);
         }
-        Some(out)
+        true
     }
 
     fn to_letters_prefix(word: &str) -> Vec<u8> {
@@ -189,6 +257,17 @@ impl Adapter for EnglishUtf8 {
                 _ => '|',
             })
             .collect()
+    }
+
+    fn push_string(letters: &[u8], out: &mut String) {
+        for &code in letters {
+            out.push(match code {
+                0..=25 => char::from(b'A' + code),
+                26 => '-',
+                27 => '\'',
+                _ => '|',
+            });
+        }
     }
 }
 
