@@ -3,7 +3,7 @@
 #![allow(clippy::unwrap_used, clippy::expect_used)]
 
 use redup_cld2::{
-    Cld2Error, DetectOptions, FLAG_BEST_EFFORT, UNKNOWN_LANGUAGE, detect, language_code,
+    Cld2Error, DetectOptions, Detection, FLAG_BEST_EFFORT, UNKNOWN_LANGUAGE, detect, language_code,
 };
 
 const ENGLISH: &str = "Language detection is a hard problem because short texts often do not contain enough statistical evidence to identify the language with high confidence. Longer paragraphs with ordinary sentences are much easier to classify correctly.";
@@ -258,4 +258,82 @@ fn mixed_script_tail_stays_in_the_last_chunk_with_zero_padding() {
     assert_eq!(baseline.chunks[0].length, text.len() as i32);
     assert_eq!(baseline.chunks[0].language_code(), "el");
     assert_eq!(baseline.text_bytes, 51);
+}
+
+#[test]
+fn repeated_calls_do_not_leak_previous_input() {
+    let samples = [
+        "",
+        "Hello",
+        "Bonjour tout le monde",
+        "αβγδεζηθικλμνξοπρστυφχψωo",
+        "Это длинный русский текст для проверки работы определения языкаa",
+        "Hello world, это смешанный текст с разными языкамиo",
+        ENGLISH,
+        MIXED,
+    ];
+    // Baselines are computed in a fresh thread whose reusable buffer has
+    // never seen another input.
+    let baselines: Vec<Detection> = std::thread::scope(|scope| {
+        scope
+            .spawn(|| {
+                samples
+                    .iter()
+                    .map(|text| detect(text, plain()).unwrap())
+                    .collect()
+            })
+            .join()
+            .unwrap()
+    });
+    let long_inputs = [ENGLISH, FRENCH, GERMAN, RUSSIAN, CHINESE, SANSKRIT, MIXED];
+
+    // Grow the buffer from the smallest input up to long ones, then check
+    // that shorter calls in between still produce fresh results.
+    for long in long_inputs {
+        detect(long, plain()).unwrap();
+        for (text, baseline) in samples.iter().zip(&baselines) {
+            let detection = detect(text, plain()).unwrap();
+            assert_eq!(
+                detection, *baseline,
+                "detection of {text:?} after {long:?} changed"
+            );
+        }
+    }
+
+    // Repeated calls of the same input are stable as well.
+    for (text, baseline) in samples.iter().zip(&baselines) {
+        for _ in 0..3 {
+            assert_eq!(detect(text, plain()).unwrap(), *baseline, "text {text:?}");
+        }
+    }
+}
+
+#[test]
+fn concurrent_detections_are_independent() {
+    let samples = [
+        ENGLISH, FRENCH, GERMAN, RUSSIAN, SPANISH, CHINESE, JAPANESE, ARABIC, SANSKRIT, MIXED,
+    ];
+    let baselines: Vec<Detection> = samples
+        .iter()
+        .map(|text| detect(text, plain()).unwrap())
+        .collect();
+
+    std::thread::scope(|scope| {
+        for thread_index in 0..8 {
+            let samples = &samples;
+            let baselines = &baselines;
+            scope.spawn(move || {
+                for round in 0..4 {
+                    for step in 0..samples.len() {
+                        let index = (step + thread_index + round) % samples.len();
+                        let detection = detect(samples[index], plain()).unwrap();
+                        assert_eq!(
+                            detection, baselines[index],
+                            "thread {thread_index}, round {round}, sample {index}"
+                        );
+                    }
+                }
+            });
+        }
+    });
 }

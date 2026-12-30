@@ -47,7 +47,9 @@ fn main() -> Result<(), redup_cld2::Cld2Error> {
   length of the valid prefix.
 * The input is copied into an internal buffer padded with zero bytes past its
   end before calling CLD2, so boundary reads by the native detector do not
-  depend on memory surrounding the caller's string.
+  depend on memory surrounding the caller's string. The buffer is reused
+  across calls on the same thread; an input whose padded size exceeds 1 MiB
+  is copied into a temporary buffer that is released after the call.
 * Chunk offsets and lengths are byte positions in the UTF-8 input; chunks are
   listed in input order.
 * Unknown or unused language entries use id `UNKNOWN_LANGUAGE` (26) and code
